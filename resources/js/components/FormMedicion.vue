@@ -4,6 +4,7 @@
  * o el formulario para registrarlo/corregirlo.
  */
 import { ref, watch } from 'vue';
+import { confirmar } from '../confirmar';
 import { MEDICIONES, aInputFechaHora, desdeInputFechaHora, formatoFechaHora, formatoGlucosa, formatoHora, normalizarDecimal } from '../formato';
 
 const props = defineProps({
@@ -51,8 +52,13 @@ function guardar() {
     emit('guardar', { valor: normalizado, fecha_hora_medicion: desdeInputFechaHora(fechaHora.value) });
 }
 
-function eliminar() {
-    if (window.confirm(`¿Eliminar la ${info.titulo.toLowerCase()}?`)) {
+async function eliminar() {
+    const confirmado = await confirmar({
+        titulo: `¿Eliminar la ${info.titulo.toLowerCase()}?`,
+        mensaje: 'Podrás volver a registrarla después.',
+    });
+
+    if (confirmado) {
         emit('eliminar');
     }
 }

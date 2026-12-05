@@ -5,6 +5,7 @@
  */
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import { confirmar } from '../confirmar';
 import api, {
     descargarInformePdf,
     erroresValidacion,
@@ -143,12 +144,11 @@ async function descargarPdf() {
 }
 
 async function eliminarSesion() {
-    if (
-        !window.confirm(
-            "¿Eliminar este control y todas sus mediciones? No se puede deshacer.",
-        )
-    )
-        return;
+    const confirmado = await confirmar({
+        titulo: '¿Eliminar este control?',
+        mensaje: 'Se borrarán también sus mediciones. No se puede deshacer.',
+    });
+    if (!confirmado) return;
 
     try {
         await api.delete(`/sesiones/${props.id}`);

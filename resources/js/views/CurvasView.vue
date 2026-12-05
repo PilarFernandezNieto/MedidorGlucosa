@@ -155,7 +155,7 @@ const descripcion = computed(() => `Comparación de ${series.value.length} curva
                 <ul class="space-y-2">
                     <li v-for="s in comparables.slice(0, visibles)" :key="s.id">
                         <label
-                            class="tarjeta flex min-h-14 cursor-pointer items-center gap-3 py-3"
+                            class="tarjeta flex min-h-14 cursor-pointer items-center gap-3 py-3 has-[:checked]:border-acento/40 has-[:checked]:bg-acento/5"
                             :class="deshabilitada(s) ? 'opacity-50' : ''"
                         >
                             <input

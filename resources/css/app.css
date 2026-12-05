@@ -19,6 +19,12 @@
     --color-error: #b42318;
 }
 
+@layer base {
+    ::selection {
+        @apply bg-acento/20;
+    }
+}
+
 @layer components {
     .tarjeta {
         @apply rounded-md border border-borde bg-superficie p-4;
@@ -44,7 +50,7 @@
 
     .boton-secundario {
         @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-borde bg-superficie px-5
-            text-base font-semibold text-tinta transition-colors hover:bg-fondo disabled:opacity-50;
+            text-base font-semibold text-tinta transition-colors hover:border-acento/40 hover:bg-acento/5 disabled:opacity-50;
     }
 
     .boton-peligro {

@@ -12,7 +12,7 @@ defineProps({
         <RouterLink
             v-if="atras"
             :to="atras"
-            class="-ml-2 flex size-12 shrink-0 items-center justify-center rounded-md text-tinta-suave hover:bg-superficie"
+            class="-ml-2 flex size-12 shrink-0 items-center justify-center rounded-md text-acento hover:bg-acento/10"
             aria-label="Volver"
         >
             <svg

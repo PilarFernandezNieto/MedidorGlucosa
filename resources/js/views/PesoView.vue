@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
+import { confirmar } from '../confirmar';
 import api, { erroresValidacion, mensajeError } from '../api';
 import { formatoFecha, formatoNumero, hoyYmd, msDesdeYmd, normalizarDecimal } from '../formato';
 import CabeceraVista from '../components/CabeceraVista.vue';
@@ -72,7 +73,11 @@ async function guardar() {
 }
 
 async function eliminar(registro) {
-    if (!window.confirm(`¿Eliminar el peso del ${formatoFecha(registro.fecha)}?`)) return;
+    const confirmado = await confirmar({
+        titulo: '¿Eliminar este peso?',
+        mensaje: `Registro del ${formatoFecha(registro.fecha)}. No se puede deshacer.`,
+    });
+    if (!confirmado) return;
 
     try {
         await api.delete(`/pesos/${registro.id}`);

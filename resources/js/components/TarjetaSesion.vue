@@ -38,7 +38,7 @@ const valores = computed(() =>
             <div
                 v-for="{ orden, medicion } in valores"
                 :key="orden"
-                class="rounded-md bg-fondo px-2 py-2 text-center"
+                class="rounded-md bg-acento/5 px-2 py-2 text-center"
             >
                 <dt class="text-xs text-tinta-suave">
                     {{ MEDICIONES[orden].corta }}

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { estado } from './estado';
 import NavInferior from './components/NavInferior.vue';
+import DialogoConfirmar from './components/DialogoConfirmar.vue';
 
 const route = useRoute();
 const conNavegacion = computed(() => Boolean(estado.usuario && estado.gato && !route.meta.publica));
@@ -13,4 +14,5 @@ const conNavegacion = computed(() => Boolean(estado.usuario && estado.gato && !r
         <RouterView />
     </div>
     <NavInferior v-if="conNavegacion" />
+    <DialogoConfirmar />
 </template>

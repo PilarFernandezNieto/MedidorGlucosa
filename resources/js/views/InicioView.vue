@@ -49,7 +49,7 @@ const recientes = computed(() => sesiones.value.slice(0, 3));
         </header>
 
         <section class="tarjeta">
-            <h2 class="text-sm font-medium text-tinta-suave">Pauta actual</h2>
+            <h2 class="text-sm font-medium text-acento-oscuro">Pauta actual</h2>
             <p class="mt-1 text-xl font-semibold text-tinta">
                 {{ formatoNumero(estado.gato.dosis_actual) }} UI · {{ estado.gato.insulina_actual }}
             </p>

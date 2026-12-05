@@ -24,9 +24,14 @@ const secciones = [
                     :class="route.meta.seccion === seccion.id ? 'text-acento' : 'text-tinta-suave'"
                     :aria-current="route.meta.seccion === seccion.id ? 'page' : undefined"
                 >
-                    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path :d="seccion.icono" />
-                    </svg>
+                    <span
+                        class="flex h-8 w-14 items-center justify-center rounded-full transition-colors"
+                        :class="route.meta.seccion === seccion.id ? 'bg-acento/10' : ''"
+                    >
+                        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path :d="seccion.icono" />
+                        </svg>
+                    </span>
                     {{ seccion.texto }}
                 </RouterLink>
             </li>
