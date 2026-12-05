@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.vue';
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+    --color-fondo: #f5f7f6;
+    --color-superficie: #ffffff;
+    --color-borde: #e2e8e6;
+    --color-tinta: #1c2726;
+    --color-tinta-suave: #5b6866;
+    --color-acento: #0f766e;
+    --color-acento-oscuro: #0b5e57;
+    --color-acento-claro: #e6f2f0;
+    --color-error: #b42318;
+}
+
+@layer components {
+    .tarjeta {
+        @apply rounded-2xl border border-borde bg-superficie p-4;
+    }
+
+    .etiqueta {
+        @apply mb-1 block text-sm font-medium text-tinta-suave;
+    }
+
+    .campo {
+        @apply block min-h-12 w-full rounded-xl border border-borde bg-superficie px-3 text-base text-tinta
+            focus:border-acento focus:ring-2 focus:ring-acento/25 focus:outline-none;
+    }
+
+    textarea.campo {
+        @apply py-2;
+    }
+
+    .boton {
+        @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-acento px-5 text-base font-semibold
+            text-white transition-colors hover:bg-acento-oscuro disabled:opacity-50;
+    }
+
+    .boton-secundario {
+        @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-5
+            text-base font-semibold text-tinta transition-colors hover:bg-fondo disabled:opacity-50;
+    }
+
+    .boton-peligro {
+        @apply inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-base font-semibold text-error
+            hover:bg-red-50 disabled:opacity-50;
+    }
+
+    .error-campo {
+        @apply mt-1 text-sm text-error;
+    }
+}
