@@ -19,7 +19,7 @@ const routes = [
     { path: '/sesiones/:id', name: 'sesion', component: SesionView, props: true, meta: { seccion: 'historial' } },
     { path: '/sesiones/:id/editar', name: 'sesion-editar', component: SesionFormView, props: true, meta: { seccion: 'historial' } },
     { path: '/peso', name: 'peso', component: PesoView, meta: { seccion: 'inicio' } },
-    { path: '/ficha', name: 'ficha', component: FichaGatoView, meta: { seccion: 'inicio' } },
+    { path: '/ficha', name: 'ficha', component: FichaGatoView, meta: { seccion: 'ajustes' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
 ];
 
