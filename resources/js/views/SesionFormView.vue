@@ -7,7 +7,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import api, { erroresValidacion, mensajeError } from '../api';
 import { estado } from '../estado';
-import { UNIDADES_GLUCOSA, aInputFechaHora, desdeInputFechaHora, hoyYmd, normalizarDecimal } from '../formato';
+import { UNIDADES_GLUCOSA, aInputFechaHora, desdeInputFechaHora, formatoNumero, hoyYmd, normalizarDecimal } from '../formato';
 import CabeceraVista from '../components/CabeceraVista.vue';
 
 const props = defineProps({
@@ -23,6 +23,7 @@ const formulario = reactive({
     dosis_insulina: String(estado.gato.dosis_actual),
     unidad_glucosa: estado.gato.unidad_glucosa,
     fecha_hora_insulina: '',
+    fecha_hora_segunda_insulina: '',
     observaciones: '',
     valor_inicial: '',
     hora_inicial: aInputFechaHora(),
@@ -32,6 +33,8 @@ const cargando = ref(esEdicion.value);
 const guardando = ref(false);
 const errores = ref({});
 const error = ref('');
+// La insulina y la dosis vienen de la pauta (ficha o sesión guardada); solo se editan si se pide.
+const cambiandoPauta = ref(false);
 
 onMounted(async () => {
     if (!esEdicion.value) return;
@@ -44,6 +47,7 @@ onMounted(async () => {
             dosis_insulina: String(data.sesion.dosis_insulina),
             unidad_glucosa: data.sesion.unidad_glucosa,
             fecha_hora_insulina: data.sesion.fecha_hora_insulina ? aInputFechaHora(data.sesion.fecha_hora_insulina) : '',
+            fecha_hora_segunda_insulina: data.sesion.fecha_hora_segunda_insulina ? aInputFechaHora(data.sesion.fecha_hora_segunda_insulina) : '',
             observaciones: data.sesion.observaciones ?? '',
         });
     } catch (e) {
@@ -61,7 +65,13 @@ function validar() {
     if (!esEdicion.value && formulario.valor_inicial.trim() && !normalizarDecimal(formulario.valor_inicial)) {
         e['medicion_inicial.valor'] = 'Escribe el valor tal como aparece en el glucómetro (máximo 2 decimales).';
     }
+    if (formulario.fecha_hora_segunda_insulina && !formulario.fecha_hora_insulina) {
+        e.fecha_hora_segunda_insulina = 'Registra primero la hora de la 1.ª insulina.';
+    } else if (formulario.fecha_hora_segunda_insulina && formulario.fecha_hora_segunda_insulina <= formulario.fecha_hora_insulina) {
+        e.fecha_hora_segunda_insulina = 'La 2.ª insulina debe ser posterior a la 1.ª.';
+    }
     errores.value = e;
+    if (e.nombre_insulina || e.dosis_insulina) cambiandoPauta.value = true;
     return Object.keys(e).length === 0;
 }
 
@@ -75,6 +85,7 @@ async function guardar() {
         dosis_insulina: normalizarDecimal(formulario.dosis_insulina),
         unidad_glucosa: formulario.unidad_glucosa,
         fecha_hora_insulina: desdeInputFechaHora(formulario.fecha_hora_insulina),
+        fecha_hora_segunda_insulina: desdeInputFechaHora(formulario.fecha_hora_segunda_insulina),
         observaciones: formulario.observaciones.trim() || null,
     };
 
@@ -94,6 +105,7 @@ async function guardar() {
     } catch (e) {
         errores.value = erroresValidacion(e);
         error.value = mensajeError(e);
+        if (errores.value.nombre_insulina || errores.value.dosis_insulina) cambiandoPauta.value = true;
     } finally {
         guardando.value = false;
     }
@@ -145,30 +157,66 @@ async function guardar() {
             </section>
 
             <section class="tarjeta space-y-4">
-                <h2 class="font-semibold text-tinta">Insulina</h2>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="flex items-start justify-between gap-3">
                     <div>
-                        <label for="insulina" class="etiqueta">Nombre</label>
-                        <input id="insulina" v-model="formulario.nombre_insulina" type="text" maxlength="100" class="campo" required>
+                        <h2 class="font-semibold text-tinta">Insulina</h2>
+                        <p v-if="!cambiandoPauta" class="mt-1 text-lg font-semibold text-tinta">
+                            {{ formulario.nombre_insulina }} · {{ formatoNumero(normalizarDecimal(formulario.dosis_insulina) ?? 0) }} UI
+                        </p>
+                        <p v-if="!cambiandoPauta" class="text-sm text-tinta-suave">
+                            {{ esEdicion ? 'Pauta guardada en este control' : 'Pauta actual de la ficha' }} · igual en las dos puestas
+                        </p>
                     </div>
-                    <div>
-                        <label for="dosis" class="etiqueta">Dosis (UI)</label>
-                        <input id="dosis" v-model="formulario.dosis_insulina" type="text" inputmode="decimal" class="campo" required>
-                    </div>
+                    <button
+                        v-if="!cambiandoPauta"
+                        type="button"
+                        class="boton-secundario min-h-10 shrink-0 px-3 text-sm"
+                        @click="cambiandoPauta = true"
+                    >
+                        Cambiar
+                    </button>
                 </div>
-                <p v-if="errores.nombre_insulina || errores.dosis_insulina" class="error-campo">
-                    {{ errores.nombre_insulina || errores.dosis_insulina }}
-                </p>
+
+                <template v-if="cambiandoPauta">
+                    <p class="text-sm text-tinta-suave">
+                        Solo para este control. Si el veterinario ha cambiado la pauta, actualízala en la ficha.
+                    </p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="insulina" class="etiqueta">Nombre</label>
+                            <input id="insulina" v-model="formulario.nombre_insulina" type="text" maxlength="100" class="campo" required>
+                        </div>
+                        <div>
+                            <label for="dosis" class="etiqueta">Dosis (UI)</label>
+                            <input id="dosis" v-model="formulario.dosis_insulina" type="text" inputmode="decimal" class="campo" required>
+                        </div>
+                    </div>
+                    <p v-if="errores.nombre_insulina || errores.dosis_insulina" class="error-campo">
+                        {{ errores.nombre_insulina || errores.dosis_insulina }}
+                    </p>
+                </template>
+
                 <div>
-                    <label for="hora-insulina" class="etiqueta">Hora real de administración</label>
+                    <label for="hora-insulina" class="etiqueta">Hora real de la 1.ª insulina</label>
                     <div class="flex gap-2">
                         <input id="hora-insulina" v-model="formulario.fecha_hora_insulina" type="datetime-local" class="campo">
                         <button type="button" class="boton-secundario shrink-0 px-4" @click="formulario.fecha_hora_insulina = aInputFechaHora()">
                             Ahora
                         </button>
                     </div>
-                    <p class="mt-1 text-sm text-tinta-suave">Si aún no la has puesto, déjalo vacío y regístralo después.</p>
+                    <p v-if="!esEdicion" class="mt-1 text-sm text-tinta-suave">Si aún no la has puesto, déjalo vacío y regístralo después.</p>
                     <p v-if="errores.fecha_hora_insulina" class="error-campo">{{ errores.fecha_hora_insulina }}</p>
+                </div>
+
+                <div v-if="esEdicion">
+                    <label for="hora-segunda-insulina" class="etiqueta">Hora real de la 2.ª insulina</label>
+                    <div class="flex gap-2">
+                        <input id="hora-segunda-insulina" v-model="formulario.fecha_hora_segunda_insulina" type="datetime-local" class="campo">
+                        <button type="button" class="boton-secundario shrink-0 px-4" @click="formulario.fecha_hora_segunda_insulina = aInputFechaHora()">
+                            Ahora
+                        </button>
+                    </div>
+                    <p v-if="errores.fecha_hora_segunda_insulina" class="error-campo">{{ errores.fecha_hora_segunda_insulina }}</p>
                 </div>
             </section>
 

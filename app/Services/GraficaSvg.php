@@ -26,9 +26,14 @@ class GraficaSvg
         $plotW = $width - $padLeft - $padRight;
         $plotH = $height - $padTop - $padBottom;
 
+        $insulinas = array_filter([
+            'Insulina' => $sesion->fecha_hora_insulina,
+            '2.ª insulina' => $sesion->fecha_hora_segunda_insulina,
+        ]);
+
         $tiempos = $mediciones->map(fn (MedicionGlucosa $m) => $m->fecha_hora_medicion->timestamp)->all();
-        if ($sesion->fecha_hora_insulina) {
-            $tiempos[] = $sesion->fecha_hora_insulina->timestamp;
+        foreach ($insulinas as $fechaHora) {
+            $tiempos[] = $fechaHora->timestamp;
         }
 
         $minT = min($tiempos);
@@ -73,12 +78,14 @@ class GraficaSvg
         // Etiqueta unidad
         $svg[] = '<text x="8" y="14" font-family="DejaVu Sans, sans-serif" font-size="10" fill="#475569">'.htmlspecialchars($sesion->unidad_glucosa, ENT_XML1).'</text>';
 
-        // Marca de administración de insulina
-        if ($sesion->fecha_hora_insulina) {
-            $xIns = round($mapX($sesion->fecha_hora_insulina->timestamp), 1);
-            $horaIns = $sesion->fecha_hora_insulina->copy()->setTimezone($tz)->format('H:i');
+        // Marcas de administración de insulina (una o dos puestas)
+        foreach ($insulinas as $texto => $fechaHora) {
+            $xIns = round($mapX($fechaHora->timestamp), 1);
+            $horaIns = $fechaHora->copy()->setTimezone($tz)->format('H:i');
             $svg[] = '<line x1="'.$xIns.'" y1="'.$padTop.'" x2="'.$xIns.'" y2="'.($height - $padBottom).'" stroke="#0f766e" stroke-width="1.2" stroke-dasharray="4,3"/>';
-            $svg[] = '<text x="'.$xIns.'" y="'.($padTop - 6).'" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="9" fill="#0f766e">Insulina '.$horaIns.'</text>';
+            // Cerca de los bordes la etiqueta se alinea hacia dentro para que no se corte.
+            $ancla = $xIns > $width - 90 ? 'end' : ($xIns < $padLeft + 50 ? 'start' : 'middle');
+            $svg[] = '<text x="'.$xIns.'" y="'.($padTop - 6).'" text-anchor="'.$ancla.'" font-family="DejaVu Sans, sans-serif" font-size="9" fill="#0f766e">'.$texto.' '.$horaIns.'</text>';
         }
 
         // Segmentos rectos entre puntos reales

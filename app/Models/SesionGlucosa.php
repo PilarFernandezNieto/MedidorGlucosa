@@ -14,6 +14,7 @@ class SesionGlucosa extends Model
         'gato_id',
         'fecha_sesion',
         'fecha_hora_insulina',
+        'fecha_hora_segunda_insulina',
         'nombre_insulina',
         'dosis_insulina',
         'unidad_glucosa',
@@ -30,6 +31,7 @@ class SesionGlucosa extends Model
         return [
             'fecha_sesion' => 'date:Y-m-d',
             'fecha_hora_insulina' => 'datetime',
+            'fecha_hora_segunda_insulina' => 'datetime',
             'dosis_insulina' => 'float',
         ];
     }

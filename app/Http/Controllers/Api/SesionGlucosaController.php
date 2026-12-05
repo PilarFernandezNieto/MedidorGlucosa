@@ -57,16 +57,7 @@ class SesionGlucosaController extends Controller
         $datos = $request->validated();
 
         $sesion = DB::transaction(function () use ($gato, $datos) {
-            $sesion = $gato->sesionesGlucosa()->create([
-                'fecha_sesion' => $datos['fecha_sesion'],
-                'fecha_hora_insulina' => ! empty($datos['fecha_hora_insulina'])
-                    ? Carbon::parse($datos['fecha_hora_insulina'])->utc()
-                    : null,
-                'nombre_insulina' => $datos['nombre_insulina'],
-                'dosis_insulina' => $datos['dosis_insulina'],
-                'unidad_glucosa' => $datos['unidad_glucosa'],
-                'observaciones' => $datos['observaciones'] ?? null,
-            ]);
+            $sesion = $gato->sesionesGlucosa()->create($this->atributosSesion($datos));
 
             if (! empty($datos['medicion_inicial'])) {
                 $sesion->mediciones()->create([
@@ -93,16 +84,7 @@ class SesionGlucosaController extends Controller
     {
         $datos = $request->validated();
 
-        $sesion->update([
-            'fecha_sesion' => $datos['fecha_sesion'],
-            'fecha_hora_insulina' => ! empty($datos['fecha_hora_insulina'])
-                ? Carbon::parse($datos['fecha_hora_insulina'])->utc()
-                : null,
-            'nombre_insulina' => $datos['nombre_insulina'],
-            'dosis_insulina' => $datos['dosis_insulina'],
-            'unidad_glucosa' => $datos['unidad_glucosa'],
-            'observaciones' => $datos['observaciones'] ?? null,
-        ]);
+        $sesion->update($this->atributosSesion($datos));
 
         return response()->json([
             'sesion' => $sesion->fresh()->load('mediciones'),
@@ -114,5 +96,21 @@ class SesionGlucosaController extends Controller
         $sesion->delete();
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Campos de la sesión a partir de los datos validados; las horas se guardan en UTC. */
+    private function atributosSesion(array $datos): array
+    {
+        $aUtc = fn (?string $fechaHora) => $fechaHora ? Carbon::parse($fechaHora)->utc() : null;
+
+        return [
+            'fecha_sesion' => $datos['fecha_sesion'],
+            'fecha_hora_insulina' => $aUtc($datos['fecha_hora_insulina'] ?? null),
+            'fecha_hora_segunda_insulina' => $aUtc($datos['fecha_hora_segunda_insulina'] ?? null),
+            'nombre_insulina' => $datos['nombre_insulina'],
+            'dosis_insulina' => $datos['dosis_insulina'],
+            'unidad_glucosa' => $datos['unidad_glucosa'],
+            'observaciones' => $datos['observaciones'] ?? null,
+        ];
     }
 }

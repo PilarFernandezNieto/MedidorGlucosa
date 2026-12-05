@@ -33,6 +33,7 @@ class InformePdfTest extends TestCase
         $s = $this->actingAs($usuario)->postJson('/api/sesiones', [
             'fecha_sesion' => '2026-12-01',
             'fecha_hora_insulina' => '2026-12-01T08:00:00+01:00',
+            'fecha_hora_segunda_insulina' => '2026-12-01T20:10:00+01:00',
             'nombre_insulina' => 'ProZinc',
             'dosis_insulina' => 2.5,
             'unidad_glucosa' => 'mg/dL',

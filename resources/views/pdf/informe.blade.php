@@ -123,8 +123,12 @@
                     <td><span class="label">Dosis administrada:</span> {{ rtrim(rtrim(number_format((float) $sesion->dosis_insulina, 2, '.', ''), '0'), '.') }} UI</td>
                 </tr>
                 <tr>
-                    <td><span class="label">Hora real de insulina:</span> {{ $sesion->fecha_hora_insulina ? $sesion->fecha_hora_insulina->copy()->setTimezone($tz)->format('H:i') : 'No registrada' }}</td>
+                    <td><span class="label">1.ª insulina (hora real):</span> {{ $sesion->fecha_hora_insulina ? $sesion->fecha_hora_insulina->copy()->setTimezone($tz)->format('H:i') : 'No registrada' }}</td>
+                    <td><span class="label">2.ª insulina (hora real):</span> {{ $sesion->fecha_hora_segunda_insulina ? $sesion->fecha_hora_segunda_insulina->copy()->setTimezone($tz)->format('d/m H:i') : 'No registrada' }}</td>
+                </tr>
+                <tr>
                     <td><span class="label">Unidad del glucómetro:</span> {{ $sesion->unidad_glucosa }}</td>
+                    <td></td>
                 </tr>
             </table>
 

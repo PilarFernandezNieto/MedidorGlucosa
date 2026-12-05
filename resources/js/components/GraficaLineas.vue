@@ -185,7 +185,15 @@ const posicionTooltip = computed(() => {
 
                 <g v-for="marca in marcasX" :key="`m${marca.x}`">
                     <line :x1="px(marca.x)" :x2="px(marca.x)" :y1="MARGEN.arriba" :y2="MARGEN.arriba + areaAlto" stroke="#9aa5a3" stroke-width="1" />
-                    <text :x="px(marca.x) + 4" :y="MARGEN.arriba + areaAlto - 6" class="fill-tinta-suave text-[11px]">{{ marca.texto }}</text>
+                    <!-- Cerca del borde derecho la etiqueta va a la izquierda de la línea para no cortarse -->
+                    <text
+                        :x="px(marca.x) > ancho - 90 ? px(marca.x) - 4 : px(marca.x) + 4"
+                        :y="MARGEN.arriba + areaAlto - 6"
+                        :text-anchor="px(marca.x) > ancho - 90 ? 'end' : 'start'"
+                        class="fill-tinta-suave text-[11px]"
+                    >
+                        {{ marca.texto }}
+                    </text>
                 </g>
 
                 <g v-for="s in seriesDibujadas" :key="s.id">

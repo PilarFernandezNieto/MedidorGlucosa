@@ -144,4 +144,70 @@ class SesionesYMedicionesTest extends TestCase
             ->assertJsonCount(1, 'sesiones')
             ->assertJsonPath('sesiones.0.fecha_sesion', '2026-11-25');
     }
+
+    /** Datos válidos de una sesión con la primera insulina a las 08:00 (hora de Madrid) */
+    private function datosSesion(array $cambios = []): array
+    {
+        return array_merge([
+            'fecha_sesion' => '2026-12-01',
+            'fecha_hora_insulina' => '2026-12-01T08:00:00+01:00',
+            'nombre_insulina' => 'Caninsulin',
+            'dosis_insulina' => 2,
+            'unidad_glucosa' => 'mg/dL',
+        ], $cambios);
+    }
+
+    public function test_registra_la_segunda_insulina_sin_cambiar_las_horas_previstas(): void
+    {
+        // Preparar
+        $usuario = $this->crearUsuarioYGato();
+        $sesionId = $this->actingAs($usuario)->postJson('/api/sesiones', $this->datosSesion())->json('sesion.id');
+
+        // Actuar
+        $response = $this->actingAs($usuario)->putJson(
+            "/api/sesiones/{$sesionId}",
+            $this->datosSesion(['fecha_hora_segunda_insulina' => '2026-12-01T20:10:00+01:00'])
+        );
+
+        // Comprobar
+        $response->assertOk() // 200
+            ->assertJsonPath('sesion.fecha_hora_segunda_insulina', '2026-12-01T19:10:00.000000Z')
+            ->assertJsonPath('sesion.hora_prevista_segunda', '2026-12-01T13:00:00+00:00')
+            ->assertJsonPath('sesion.hora_prevista_tercera', '2026-12-01T19:00:00+00:00');
+    }
+
+    public function test_la_segunda_insulina_debe_ser_posterior_a_la_primera(): void
+    {
+        // Preparar
+        $usuario = $this->crearUsuarioYGato();
+        $sesionId = $this->actingAs($usuario)->postJson('/api/sesiones', $this->datosSesion())->json('sesion.id');
+
+        // Actuar
+        $response = $this->actingAs($usuario)->putJson(
+            "/api/sesiones/{$sesionId}",
+            $this->datosSesion(['fecha_hora_segunda_insulina' => '2026-12-01T07:30:00+01:00'])
+        );
+
+        // Comprobar
+        $response->assertUnprocessable() // 422
+            ->assertJsonValidationErrors('fecha_hora_segunda_insulina');
+        $this->assertDatabaseHas('sesiones_glucosa', ['id' => $sesionId, 'fecha_hora_segunda_insulina' => null]);
+    }
+
+    public function test_no_se_registra_la_segunda_insulina_sin_la_primera(): void
+    {
+        // Preparar
+        $usuario = $this->crearUsuarioYGato();
+
+        // Actuar
+        $response = $this->actingAs($usuario)->postJson('/api/sesiones', $this->datosSesion([
+            'fecha_hora_insulina' => null,
+            'fecha_hora_segunda_insulina' => '2026-12-01T20:10:00+01:00',
+        ]));
+
+        // Comprobar
+        $response->assertUnprocessable() // 422
+            ->assertJsonValidationErrors('fecha_hora_insulina');
+        $this->assertDatabaseCount('sesiones_glucosa', 0);
+    }
 }

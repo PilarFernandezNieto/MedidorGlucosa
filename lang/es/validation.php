@@ -200,6 +200,7 @@ return [
         'unidad_glucosa' => 'unidad de glucosa',
         'fecha_sesion' => 'fecha del control',
         'fecha_hora_insulina' => 'hora de la insulina',
+        'fecha_hora_segunda_insulina' => 'hora de la segunda insulina',
         'nombre_insulina' => 'insulina',
         'dosis_insulina' => 'dosis',
         'observaciones' => 'observaciones',

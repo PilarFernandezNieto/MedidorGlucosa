@@ -16,7 +16,8 @@ class SesionGlucosaRequest extends FormRequest
     {
         return [
             'fecha_sesion' => ['required', 'date'],
-            'fecha_hora_insulina' => ['nullable', 'date'],
+            'fecha_hora_insulina' => ['nullable', 'date', 'required_with:fecha_hora_segunda_insulina'],
+            'fecha_hora_segunda_insulina' => ['nullable', 'date', 'after:fecha_hora_insulina'],
             'nombre_insulina' => ['required', 'string', 'max:100'],
             'dosis_insulina' => ['required', 'numeric', 'gt:0', 'max:50'],
             'unidad_glucosa' => ['required', Rule::in(['mg/dL', 'mmol/L'])],
