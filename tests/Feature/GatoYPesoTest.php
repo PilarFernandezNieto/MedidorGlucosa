@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Usuario;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,9 +12,9 @@ class GatoYPesoTest extends TestCase
 
     public function test_crear_ficha_del_gato_crea_primer_registro_de_peso(): void
     {
-        $usuario = Usuario::factory()->create();
+        $user = User::factory()->create();
 
-        $this->actingAs($usuario)
+        $this->actingAs($user)
             ->postJson('/api/gato', [
                 'nombre' => 'Miso',
                 'fecha_nacimiento' => '2018-05-10',
@@ -29,7 +29,7 @@ class GatoYPesoTest extends TestCase
             ->assertJsonPath('gato.insulina_actual', 'ProZinc')
             ->assertJsonPath('gato.dosis_actual', 2.5);
 
-        $this->actingAs($usuario)
+        $this->actingAs($user)
             ->getJson('/api/pesos')
             ->assertOk()
             ->assertJsonCount(1, 'registros')
@@ -39,7 +39,7 @@ class GatoYPesoTest extends TestCase
 
     public function test_no_permite_crear_dos_fichas_de_gato(): void
     {
-        $usuario = Usuario::factory()->create();
+        $user = User::factory()->create();
 
         $payload = [
             'nombre' => 'Miso',
@@ -49,15 +49,15 @@ class GatoYPesoTest extends TestCase
             'unidad_glucosa' => 'mmol/L',
         ];
 
-        $this->actingAs($usuario)->postJson('/api/gato', $payload)->assertCreated();
-        $this->actingAs($usuario)->postJson('/api/gato', $payload)->assertStatus(409);
+        $this->actingAs($user)->postJson('/api/gato', $payload)->assertCreated();
+        $this->actingAs($user)->postJson('/api/gato', $payload)->assertStatus(409);
     }
 
     public function test_actualizar_pauta_del_gato_y_crud_de_pesos(): void
     {
-        $usuario = Usuario::factory()->create();
+        $user = User::factory()->create();
 
-        $this->actingAs($usuario)->postJson('/api/gato', [
+        $this->actingAs($user)->postJson('/api/gato', [
             'nombre' => 'Miso',
             'peso_inicial' => 4.8,
             'fecha_peso_inicial' => '2026-11-01',
@@ -66,7 +66,7 @@ class GatoYPesoTest extends TestCase
             'unidad_glucosa' => 'mg/dL',
         ])->assertCreated();
 
-        $this->actingAs($usuario)->putJson('/api/gato', [
+        $this->actingAs($user)->putJson('/api/gato', [
             'nombre' => 'Miso',
             'insulina_actual' => 'Lantus',
             'dosis_actual' => 1.75,
@@ -76,7 +76,7 @@ class GatoYPesoTest extends TestCase
             ->assertJsonPath('gato.dosis_actual', 1.75)
             ->assertJsonPath('gato.unidad_glucosa', 'mmol/L');
 
-        $creado = $this->actingAs($usuario)->postJson('/api/pesos', [
+        $creado = $this->actingAs($user)->postJson('/api/pesos', [
             'fecha' => '2026-11-15',
             'peso_kg' => 4.65,
             'observaciones' => 'Pesado antes de cenar',
@@ -84,19 +84,19 @@ class GatoYPesoTest extends TestCase
 
         $id = $creado->json('registro.id');
 
-        $this->actingAs($usuario)->putJson("/api/pesos/{$id}", [
+        $this->actingAs($user)->putJson("/api/pesos/{$id}", [
             'fecha' => '2026-11-15',
             'peso_kg' => 4.70,
             'observaciones' => 'Corregido',
         ])->assertOk()->assertJsonPath('registro.peso_kg', 4.7);
 
-        $this->actingAs($usuario)->getJson('/api/pesos')
+        $this->actingAs($user)->getJson('/api/pesos')
             ->assertOk()
             ->assertJsonCount(2, 'registros');
 
-        $this->actingAs($usuario)->deleteJson("/api/pesos/{$id}")->assertOk();
+        $this->actingAs($user)->deleteJson("/api/pesos/{$id}")->assertOk();
 
-        $this->actingAs($usuario)->getJson('/api/pesos')
+        $this->actingAs($user)->getJson('/api/pesos')
             ->assertOk()
             ->assertJsonCount(1, 'registros');
     }

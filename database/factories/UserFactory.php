@@ -2,24 +2,24 @@
 
 namespace Database\Factories;
 
-use App\Models\Usuario;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * @extends Factory<Usuario>
+ * @extends Factory<User>
  */
-class UsuarioFactory extends Factory
+class UserFactory extends Factory
 {
-    protected static ?string $contrasena;
+    protected static ?string $password;
 
     public function definition(): array
     {
         return [
-            'nombre' => fake()->name(),
+            'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'contrasena' => static::$contrasena ??= Hash::make('password'),
+            'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
     }

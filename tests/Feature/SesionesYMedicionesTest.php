@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Usuario;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -10,11 +10,11 @@ class SesionesYMedicionesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function crearUsuarioYGato(): Usuario
+    private function crearUserYGato(): User
     {
-        $usuario = Usuario::factory()->create();
+        $user = User::factory()->create();
 
-        $this->actingAs($usuario)->postJson('/api/gato', [
+        $this->actingAs($user)->postJson('/api/gato', [
             'nombre' => 'Miso',
             'peso_inicial' => 4.8,
             'insulina_actual' => 'Caninsulin',
@@ -22,15 +22,15 @@ class SesionesYMedicionesTest extends TestCase
             'unidad_glucosa' => 'mg/dL',
         ])->assertCreated();
 
-        return $usuario;
+        return $user;
     }
 
     public function test_guardado_progresivo_y_calculo_de_horas_previstas(): void
     {
-        $usuario = $this->crearUsuarioYGato();
+        $user = $this->crearUserYGato();
 
         // Paso 1: Crear sesion con medicion pre-insulina y hora real de insulina (+01:00 -> UTC)
-        $creada = $this->actingAs($usuario)->postJson('/api/sesiones', [
+        $creada = $this->actingAs($user)->postJson('/api/sesiones', [
             'fecha_sesion' => '2026-12-01',
             'fecha_hora_insulina' => '2026-12-01T08:00:00+01:00',
             'nombre_insulina' => 'Caninsulin',
@@ -52,34 +52,34 @@ class SesionesYMedicionesTest extends TestCase
             ->assertJsonPath('sesion.mediciones.0.valor', '287');
 
         // Paso 2: 6h15m despues se registra la segunda medicion
-        $this->actingAs($usuario)->putJson("/api/sesiones/{$sesionId}/mediciones/2", [
+        $this->actingAs($user)->putJson("/api/sesiones/{$sesionId}/mediciones/2", [
             'valor' => '142',
             'fecha_hora_medicion' => '2026-12-01T14:15:00+01:00',
         ])->assertOk()->assertJsonCount(2, 'sesion.mediciones');
 
         // Paso 3: tercera medicion
-        $this->actingAs($usuario)->putJson("/api/sesiones/{$sesionId}/mediciones/3", [
+        $this->actingAs($user)->putJson("/api/sesiones/{$sesionId}/mediciones/3", [
             'valor' => '264',
             'fecha_hora_medicion' => '2026-12-01T20:05:00+01:00',
         ])->assertOk()->assertJsonCount(3, 'sesion.mediciones');
 
         // Orden invalido (4) debe rechazarse con 404
-        $this->actingAs($usuario)->putJson("/api/sesiones/{$sesionId}/mediciones/4", [
+        $this->actingAs($user)->putJson("/api/sesiones/{$sesionId}/mediciones/4", [
             'valor' => '200',
             'fecha_hora_medicion' => '2026-12-01T22:00:00+01:00',
         ])->assertNotFound();
 
         // Borrar medicion 3 puntual
-        $this->actingAs($usuario)->deleteJson("/api/sesiones/{$sesionId}/mediciones/3")
+        $this->actingAs($user)->deleteJson("/api/sesiones/{$sesionId}/mediciones/3")
             ->assertOk()
             ->assertJsonCount(2, 'sesion.mediciones');
     }
 
     public function test_conserva_insulina_y_dosis_historica_al_cambiar_pauta_y_valores_mmol_exactos(): void
     {
-        $usuario = $this->crearUsuarioYGato();
+        $user = $this->crearUserYGato();
 
-        $s1 = $this->actingAs($usuario)->postJson('/api/sesiones', [
+        $s1 = $this->actingAs($user)->postJson('/api/sesiones', [
             'fecha_sesion' => '2026-11-20',
             'fecha_hora_insulina' => '2026-11-20T08:00:00+01:00',
             'nombre_insulina' => 'Caninsulin',
@@ -88,14 +88,14 @@ class SesionesYMedicionesTest extends TestCase
         ])->assertCreated();
 
         // Veterinario cambia insulina, dosis y glucometro a mmol/L
-        $this->actingAs($usuario)->putJson('/api/gato', [
+        $this->actingAs($user)->putJson('/api/gato', [
             'nombre' => 'Miso',
             'insulina_actual' => 'Lantus',
             'dosis_actual' => 1.5,
             'unidad_glucosa' => 'mmol/L',
         ])->assertOk();
 
-        $s2 = $this->actingAs($usuario)->postJson('/api/sesiones', [
+        $s2 = $this->actingAs($user)->postJson('/api/sesiones', [
             'fecha_sesion' => '2026-11-25',
             'fecha_hora_insulina' => '2026-11-25T08:00:00+01:00',
             'nombre_insulina' => 'Lantus',
@@ -108,7 +108,7 @@ class SesionesYMedicionesTest extends TestCase
         ])->assertCreated();
 
         // La sesion antigua conserva intacta su pauta original
-        $this->actingAs($usuario)->getJson('/api/sesiones/'.$s1->json('sesion.id'))
+        $this->actingAs($user)->getJson('/api/sesiones/' . $s1->json('sesion.id'))
             ->assertOk()
             ->assertJsonPath('sesion.nombre_insulina', 'Caninsulin')
             ->assertJsonPath('sesion.dosis_insulina', 2)
@@ -120,7 +120,7 @@ class SesionesYMedicionesTest extends TestCase
         // Se rechaza un valor numerico (perderia el formato), con coma o con mas de 2 decimales
         $sesionId = $s2->json('sesion.id');
         foreach ([5.0, '5,0', '5.123', '0'] as $valorInvalido) {
-            $this->actingAs($usuario)->putJson("/api/sesiones/{$sesionId}/mediciones/2", [
+            $this->actingAs($user)->putJson("/api/sesiones/{$sesionId}/mediciones/2", [
                 'valor' => $valorInvalido,
                 'fecha_hora_medicion' => '2026-11-25T14:00:00+01:00',
             ])->assertUnprocessable()->assertJsonValidationErrors('valor');
@@ -128,18 +128,18 @@ class SesionesYMedicionesTest extends TestCase
         $this->assertDatabaseCount('mediciones_glucosa', 1);
 
         // Los mensajes de validacion llegan en espanol
-        $this->actingAs($usuario)->putJson("/api/sesiones/{$sesionId}/mediciones/2", [])
+        $this->actingAs($user)->putJson("/api/sesiones/{$sesionId}/mediciones/2", [])
             ->assertUnprocessable()
             ->assertJsonPath('errors.valor.0', 'El campo valor es obligatorio.')
             ->assertJsonPath('errors.fecha_hora_medicion.0', 'El campo hora de la medición es obligatorio.');
 
         // Historial ordenado descendente y filtrable por fechas
-        $this->actingAs($usuario)->getJson('/api/sesiones')
+        $this->actingAs($user)->getJson('/api/sesiones')
             ->assertOk()
             ->assertJsonCount(2, 'sesiones')
             ->assertJsonPath('sesiones.0.fecha_sesion', '2026-11-25');
 
-        $this->actingAs($usuario)->getJson('/api/sesiones?desde=2026-11-22&hasta=2026-11-30')
+        $this->actingAs($user)->getJson('/api/sesiones?desde=2026-11-22&hasta=2026-11-30')
             ->assertOk()
             ->assertJsonCount(1, 'sesiones')
             ->assertJsonPath('sesiones.0.fecha_sesion', '2026-11-25');
@@ -160,11 +160,11 @@ class SesionesYMedicionesTest extends TestCase
     public function test_registra_la_segunda_insulina_sin_cambiar_las_horas_previstas(): void
     {
         // Preparar
-        $usuario = $this->crearUsuarioYGato();
-        $sesionId = $this->actingAs($usuario)->postJson('/api/sesiones', $this->datosSesion())->json('sesion.id');
+        $user = $this->crearUserYGato();
+        $sesionId = $this->actingAs($user)->postJson('/api/sesiones', $this->datosSesion())->json('sesion.id');
 
         // Actuar
-        $response = $this->actingAs($usuario)->putJson(
+        $response = $this->actingAs($user)->putJson(
             "/api/sesiones/{$sesionId}",
             $this->datosSesion(['fecha_hora_segunda_insulina' => '2026-12-01T20:10:00+01:00'])
         );
@@ -179,11 +179,11 @@ class SesionesYMedicionesTest extends TestCase
     public function test_la_segunda_insulina_debe_ser_posterior_a_la_primera(): void
     {
         // Preparar
-        $usuario = $this->crearUsuarioYGato();
-        $sesionId = $this->actingAs($usuario)->postJson('/api/sesiones', $this->datosSesion())->json('sesion.id');
+        $user = $this->crearUserYGato();
+        $sesionId = $this->actingAs($user)->postJson('/api/sesiones', $this->datosSesion())->json('sesion.id');
 
         // Actuar
-        $response = $this->actingAs($usuario)->putJson(
+        $response = $this->actingAs($user)->putJson(
             "/api/sesiones/{$sesionId}",
             $this->datosSesion(['fecha_hora_segunda_insulina' => '2026-12-01T07:30:00+01:00'])
         );
@@ -197,10 +197,10 @@ class SesionesYMedicionesTest extends TestCase
     public function test_no_se_registra_la_segunda_insulina_sin_la_primera(): void
     {
         // Preparar
-        $usuario = $this->crearUsuarioYGato();
+        $user = $this->crearUserYGato();
 
         // Actuar
-        $response = $this->actingAs($usuario)->postJson('/api/sesiones', $this->datosSesion([
+        $response = $this->actingAs($user)->postJson('/api/sesiones', $this->datosSesion([
             'fecha_hora_insulina' => null,
             'fecha_hora_segunda_insulina' => '2026-12-01T20:10:00+01:00',
         ]));

@@ -190,7 +190,8 @@ return [
 
     'attributes' => [
         'email' => 'email',
-        'contrasena' => 'contraseña',
+        'password' => 'contraseña',
+        'name' => 'nombre',
         'nombre' => 'nombre',
         'fecha_nacimiento' => 'fecha de nacimiento',
         'peso_inicial' => 'peso inicial',

@@ -9,7 +9,7 @@ use App\Http\Controllers\Api\SesionGlucosaController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/usuario', [AuthController::class, 'usuario']);
+    Route::get('/user', [AuthController::class, 'user']);
 
     Route::get('/gato', [GatoController::class, 'show']);
     Route::post('/gato', [GatoController::class, 'store']);

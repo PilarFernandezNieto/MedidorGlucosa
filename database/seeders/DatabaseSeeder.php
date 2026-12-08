@@ -2,18 +2,18 @@
 
 namespace Database\Seeders;
 
-use App\Models\Usuario;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        Usuario::firstOrCreate(
+        User::firstOrCreate(
             ['email' => 'casa@mediciones.local'],
             [
-                'nombre' => 'Usuario Casa',
-                'contrasena' => 'cambiar123',
+                'name' => 'Usuario Casa',
+                'password' => 'cambiar123',
             ]
         );
     }

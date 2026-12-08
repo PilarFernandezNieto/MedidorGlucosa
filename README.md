@@ -12,7 +12,7 @@ Aplicación web (pensada para el móvil) para registrar las curvas de glucosa de
 | Ruta                   | Contenido                                       |
 | ---------------------- | ----------------------------------------------- |
 | `app/Http/Controllers/Api` | Controladores de la API (auth, gato, sesiones, mediciones, pesos, informe PDF) |
-| `app/Models`           | `Usuario`, `Gato`, `SesionGlucosa`, `MedicionGlucosa`, `RegistroPeso` |
+| `app/Models`           | `User`, `Gato`, `SesionGlucosa`, `MedicionGlucosa`, `RegistroPeso` |
 | `routes/api.php`       | Endpoints protegidos con `auth:sanctum`         |
 | `routes/web.php`       | Login/logout y fallback a la SPA                |
 | `resources/js`         | Vistas, componentes, router y estado de Vue     |

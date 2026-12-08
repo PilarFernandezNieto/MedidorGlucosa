@@ -16,10 +16,10 @@ class AuthController extends Controller
     {
         $credenciales = $request->validate([
             'email' => ['required', 'string', 'email'],
-            'contrasena' => ['required', 'string'],
+            'password' => ['required', 'string'],
         ]);
 
-        $throttleKey = Str::lower($credenciales['email']).'|'.$request->ip();
+        $throttleKey = Str::lower($credenciales['email']) . '|' . $request->ip();
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $segundos = RateLimiter::availableIn($throttleKey);
@@ -31,8 +31,8 @@ class AuthController extends Controller
 
         if (! Auth::attempt([
             'email' => $credenciales['email'],
-            'password' => $credenciales['contrasena'],
-        ], true)) {
+            'password' => $credenciales['password'],
+        ])) {
             RateLimiter::hit($throttleKey, 60);
 
             throw ValidationException::withMessages([
@@ -44,7 +44,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return response()->json([
-            'usuario' => $request->user(),
+            'user' => $request->user(),
         ]);
     }
 
@@ -57,10 +57,10 @@ class AuthController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    public function usuario(Request $request): JsonResponse
+    public function user(Request $request): JsonResponse
     {
         return response()->json([
-            'usuario' => $request->user(),
+            'user' => $request->user(),
         ]);
     }
 }

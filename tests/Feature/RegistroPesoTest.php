@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Usuario;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -35,9 +35,9 @@ class RegistroPesoTest extends TestCase
     }
 
     /** Crea la ficha por la API (no hay factory de Gato) y devuelve el id del registro de peso inicial */
-    private function crearFichaConUsuario(): int
+    private function crearFichaConUser(): int
     {
-        $this->actingAs(Usuario::factory()->create());
+        $this->actingAs(User::factory()->create());
         $this->postJson('/api/gato', $this->datosFicha())->assertCreated();
 
         return $this->getJson('/api/pesos')->json('registros.0.id');
@@ -84,7 +84,7 @@ class RegistroPesoTest extends TestCase
     public function test_crear_la_ficha_marca_su_peso_como_peso_inicial(): void
     {
         // Preparar
-        $this->actingAs(Usuario::factory()->create());
+        $this->actingAs(User::factory()->create());
 
         // Actuar
         $response = $this->postJson('/api/gato', $this->datosFicha());
@@ -100,7 +100,7 @@ class RegistroPesoTest extends TestCase
     public function test_la_evolucion_del_peso_empieza_por_el_peso_inicial(): void
     {
         // Preparar
-        $this->crearFichaConUsuario();
+        $this->crearFichaConUser();
         $this->postJson('/api/pesos', $this->datosValidos(['fecha' => '2026-11-20']))->assertCreated();
         $this->postJson('/api/pesos', $this->datosValidos(['fecha' => '2026-11-10']))->assertCreated();
 
@@ -119,7 +119,7 @@ class RegistroPesoTest extends TestCase
     public function test_cambiar_el_peso_inicial_en_la_ficha_actualiza_su_registro(): void
     {
         // Preparar
-        $idInicial = $this->crearFichaConUsuario();
+        $idInicial = $this->crearFichaConUser();
 
         // Actuar
         $response = $this->putJson('/api/gato', $this->datosFicha(['peso_inicial' => 4.95, 'fecha_peso_inicial' => '2026-10-28']));
@@ -136,7 +136,7 @@ class RegistroPesoTest extends TestCase
     public function test_cambiar_la_pauta_sin_enviar_peso_conserva_el_peso_inicial(): void
     {
         // Preparar
-        $idInicial = $this->crearFichaConUsuario();
+        $idInicial = $this->crearFichaConUser();
 
         // Actuar
         $response = $this->putJson('/api/gato', [
@@ -155,7 +155,7 @@ class RegistroPesoTest extends TestCase
     public function test_la_fecha_del_peso_inicial_no_puede_quedar_despues_de_otros_pesos(): void
     {
         // Preparar
-        $idInicial = $this->crearFichaConUsuario();
+        $idInicial = $this->crearFichaConUser();
         $this->postJson('/api/pesos', $this->datosValidos(['fecha' => '2026-11-15']))->assertCreated();
 
         // Actuar
@@ -170,7 +170,7 @@ class RegistroPesoTest extends TestCase
     public function test_el_peso_inicial_no_se_puede_editar_desde_pesos(): void
     {
         // Preparar
-        $idInicial = $this->crearFichaConUsuario();
+        $idInicial = $this->crearFichaConUser();
 
         // Actuar
         $response = $this->putJson("/api/pesos/{$idInicial}", $this->datosValidos(['peso_kg' => 3]));
@@ -184,7 +184,7 @@ class RegistroPesoTest extends TestCase
     public function test_el_peso_inicial_no_se_puede_borrar_desde_pesos(): void
     {
         // Preparar
-        $idInicial = $this->crearFichaConUsuario();
+        $idInicial = $this->crearFichaConUser();
 
         // Actuar
         $response = $this->deleteJson("/api/pesos/{$idInicial}");
@@ -198,7 +198,7 @@ class RegistroPesoTest extends TestCase
     public function test_no_se_registra_un_peso_con_datos_no_validos(string $campo, mixed $valor): void
     {
         // Preparar
-        $this->crearFichaConUsuario();
+        $this->crearFichaConUser();
 
         // Actuar
         $response = $this->postJson('/api/pesos', $this->datosValidos([$campo => $valor]));
@@ -213,7 +213,7 @@ class RegistroPesoTest extends TestCase
     public function test_se_registra_un_peso_con_valores_limite(string $campo, mixed $valor): void
     {
         // Preparar
-        $this->crearFichaConUsuario();
+        $this->crearFichaConUser();
 
         // Actuar
         $response = $this->postJson('/api/pesos', $this->datosValidos([$campo => $valor]));
