@@ -15,57 +15,57 @@ const routes = [
         path: "/login",
         name: "login",
         component: LoginView,
-        meta: { publica: true },
+        meta: { publica: true, titulo: "Iniciar sesión" },
     },
     {
         path: "/",
         name: "inicio",
         component: InicioView,
-        meta: { seccion: "inicio" },
+        meta: { seccion: "inicio", titulo: "Inicio" },
     },
     {
         path: "/curvas",
         name: "curvas",
         component: CurvasView,
-        meta: { seccion: "curvas" },
+        meta: { seccion: "curvas", titulo: "Curvas" },
     },
     {
         path: "/historial",
         name: "historial",
         component: HistorialView,
-        meta: { seccion: "historial" },
+        meta: { seccion: "historial", titulo: "Historial" },
     },
     {
         path: "/sesiones/nueva",
         name: "sesion-nueva",
         component: SesionFormView,
-        meta: { seccion: "inicio" },
+        meta: { seccion: "inicio", titulo: "Nuevo control" },
     },
     {
         path: "/sesiones/:id",
         name: "sesion",
         component: SesionView,
         props: true,
-        meta: { seccion: "historial" },
+        meta: { seccion: "historial", titulo: "Control" },
     },
     {
         path: "/sesiones/:id/editar",
         name: "sesion-editar",
         component: SesionFormView,
         props: true,
-        meta: { seccion: "historial" },
+        meta: { seccion: "historial", titulo: "Editar control" },
     },
     {
         path: "/peso",
         name: "peso",
         component: PesoView,
-        meta: { seccion: "inicio" },
+        meta: { seccion: "inicio", titulo: "Peso" },
     },
     {
         path: "/ficha",
         name: "ficha",
         component: FichaGatoView,
-        meta: { seccion: "ajustes" },
+        meta: { seccion: "ajustes", titulo: "Ficha del gato" },
     },
     { path: "/:pathMatch(.*)*", redirect: "/" },
 ];
@@ -98,4 +98,10 @@ router.beforeEach(async (to) => {
     }
 
     return true;
+});
+
+const NOMBRE_APP = "Glucosa Felina";
+
+router.afterEach((to) => {
+    document.title = to.meta.titulo ? `${to.meta.titulo} · ${NOMBRE_APP}` : NOMBRE_APP;
 });

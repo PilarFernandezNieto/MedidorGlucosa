@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f5f7f6">
-    <title>{{ config('app.name') }}</title>
+    <title>Glucosa Felina</title>
 
     {{-- PWA: instalación en Android/Chrome (manifest) e iPhone (etiquetas apple) --}}
     <link rel="manifest" href="/manifest.webmanifest">
