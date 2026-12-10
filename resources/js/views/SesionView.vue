@@ -59,6 +59,17 @@ onMounted(async () => {
 
 const medicionPorOrden = (orden) =>
     sesion.value.mediciones.find((m) => m.orden === orden) ?? null;
+/**
+ * Las horas deben crecer con el orden (1.ª < 2.ª < 3.ª). No se bloquea el guardado, porque
+ * corregir varias horas mal una a una sería imposible; se avisa mientras sigan desordenadas.
+ */
+const horasDesordenadas = computed(() => {
+    const horas = [...(sesion.value?.mediciones ?? [])]
+        .sort((a, b) => a.orden - b.orden)
+        .map((m) => new Date(m.fecha_hora_medicion).getTime());
+    return horas.some((h, i) => i > 0 && h <= horas[i - 1]);
+});
+
 const previstas = computed(() => ({
     1: null,
     2: sesion.value?.hora_prevista_segunda ?? null,
@@ -361,6 +372,15 @@ const descripcionGrafica = computed(() => {
             </section>
 
             <p v-if="error" class="error-campo" role="alert">{{ error }}</p>
+
+            <p
+                v-if="horasDesordenadas"
+                class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                role="status"
+            >
+                Las horas de las mediciones no están en orden cronológico (1.ª, 2.ª y 3.ª). Revisa el día de cada una:
+                la gráfica las dibuja según su hora real.
+            </p>
 
             <FormMedicion
                 v-for="orden in [1, 2, 3]"

@@ -42,9 +42,17 @@ class InformePdfController extends Controller
             $tituloPeriodo = 'Periodo: '.date('d/m/Y', strtotime($datos['desde'])).' - '.date('d/m/Y', strtotime($datos['hasta']));
         }
 
+        // Un control concreto siempre se imprime como control individual.
+        $formato = empty($datos['sesion_id']) ? ($datos['formato'] ?? 'controles') : 'controles';
+
         $graficasSesiones = [];
-        foreach ($sesiones as $sesion) {
-            $graficasSesiones[$sesion->id] = $this->graficaSvg->glucosaSesion($sesion, $tz);
+        $comparativas = [];
+        if ($formato === 'comparativa') {
+            $comparativas = $this->graficaSvg->comparativas($sesiones);
+        } else {
+            foreach ($sesiones as $sesion) {
+                $graficasSesiones[$sesion->id] = $this->graficaSvg->glucosaSesion($sesion, $tz);
+            }
         }
 
         $registrosPeso = collect();
@@ -62,6 +70,8 @@ class InformePdfController extends Controller
             'gato' => $gato,
             'sesiones' => $sesiones,
             'graficasSesiones' => $graficasSesiones,
+            'formato' => $formato,
+            'comparativas' => $comparativas,
             'registrosPeso' => $registrosPeso,
             'graficaPeso' => $graficaPeso,
             'tituloPeriodo' => $tituloPeriodo,

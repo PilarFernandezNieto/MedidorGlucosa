@@ -9,7 +9,7 @@ const sesiones = ref([]);
 const cargando = ref(true);
 const error = ref('');
 
-const informe = reactive({ abierto: false, desde: hoyYmd(-30), hasta: hoyYmd(), incluirPeso: true, generando: false, error: '' });
+const informe = reactive({ abierto: false, desde: hoyYmd(-30), hasta: hoyYmd(), incluirPeso: true, formato: 'controles', generando: false, error: '' });
 
 onMounted(async () => {
     try {
@@ -31,7 +31,7 @@ async function generarInforme() {
 
     informe.generando = true;
     try {
-        await descargarInformePdf({ desde: informe.desde, hasta: informe.hasta, incluir_peso: informe.incluirPeso ? 1 : 0 });
+        await descargarInformePdf({ desde: informe.desde, hasta: informe.hasta, incluir_peso: informe.incluirPeso ? 1 : 0, formato: informe.formato });
     } catch (e) {
         informe.error = mensajeError(e);
     } finally {
@@ -66,6 +66,17 @@ async function generarInforme() {
                         <input id="hasta" v-model="informe.hasta" type="date" class="campo" required>
                     </div>
                 </div>
+                <fieldset class="space-y-1">
+                    <legend class="etiqueta">Gráficas de glucosa</legend>
+                    <label class="flex min-h-12 items-center gap-3 text-tinta">
+                        <input v-model="informe.formato" type="radio" name="formato" value="controles" class="size-5 accent-acento">
+                        Una gráfica por control
+                    </label>
+                    <label class="flex min-h-12 items-center gap-3 text-tinta">
+                        <input v-model="informe.formato" type="radio" name="formato" value="comparativa" class="size-5 accent-acento">
+                        Comparativa (curvas superpuestas)
+                    </label>
+                </fieldset>
                 <label class="flex min-h-12 items-center gap-3 text-tinta">
                     <input v-model="informe.incluirPeso" type="checkbox" class="size-5 accent-acento">
                     Incluir evolución del peso

@@ -118,6 +118,154 @@ class GraficaSvg
         return base64_encode(implode('', $svg));
     }
 
+    /** Máximo de curvas superpuestas en una gráfica (igual que CurvasView.vue). */
+    public const MAX_SERIES_COMPARATIVA = 5;
+
+    /** Paleta categórica de CurvasView.vue; el color se asigna por orden. */
+    public const COLORES_COMPARATIVA = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'];
+
+    /**
+     * Agrupa las sesiones comparables (con hora de insulina y mediciones) por unidad
+     * y las reparte en gráficas de hasta 5 curvas. Una gráfica solo se genera si
+     * tiene al menos 2 curvas.
+     *
+     * @param  Collection<int, SesionGlucosa>  $sesiones
+     * @return list<array{unidad: string, series: list<array{nombre: string, color: string, sesion: SesionGlucosa}>, grafica: string}>
+     */
+    public function comparativas(Collection $sesiones): array
+    {
+        $resultado = [];
+
+        $comparables = $sesiones
+            ->filter(fn (SesionGlucosa $s) => $s->fecha_hora_insulina !== null && $s->mediciones->isNotEmpty())
+            ->groupBy('unidad_glucosa');
+
+        foreach ($comparables as $unidad => $grupo) {
+            foreach ($grupo->values()->chunk(self::MAX_SERIES_COMPARATIVA) as $bloque) {
+                if ($bloque->count() < 2) {
+                    continue;
+                }
+
+                $series = $bloque->values()->map(fn (SesionGlucosa $s, int $i) => [
+                    'nombre' => $s->fecha_sesion->format('d/m').' · '.rtrim(rtrim(number_format((float) $s->dosis_insulina, 2, '.', ''), '0'), '.').' UI',
+                    'color' => self::COLORES_COMPARATIVA[$i],
+                    'sesion' => $s,
+                ])->all();
+
+                $resultado[] = [
+                    'unidad' => (string) $unidad,
+                    'series' => $series,
+                    'grafica' => $this->comparativaCurvas($series, (string) $unidad),
+                ];
+            }
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Varias curvas superpuestas; eje X = horas reales desde la insulina de cada sesión.
+     *
+     * @param  list<array{nombre: string, color: string, sesion: SesionGlucosa}>  $series
+     */
+    private function comparativaCurvas(array $series, string $unidad): string
+    {
+        $width = 640;
+        $height = 240;
+        $padLeft = 54;
+        $padRight = 28;
+        $padTop = 24;
+        $padBottom = 30;
+        $holgura = 14;
+        $plotW = $width - $padLeft - $padRight;
+        $plotH = $height - $padTop - $padBottom;
+        $fuente = 'font-family="DejaVu Sans, sans-serif"';
+
+        $curvas = [];
+        foreach ($series as $serie) {
+            $sesion = $serie['sesion'];
+            $insulina = $sesion->fecha_hora_insulina->timestamp;
+            $puntos = $sesion->mediciones->sortBy('orden')->map(fn (MedicionGlucosa $m) => [
+                'x' => ($m->fecha_hora_medicion->timestamp - $insulina) / 3600,
+                'y' => (float) $m->valor,
+            ])->sortBy('x')->values()->all();
+            $curvas[] = ['color' => $serie['color'], 'puntos' => $puntos];
+        }
+
+        $xs = array_merge([0.0, 12.0], ...array_map(fn ($c) => array_column($c['puntos'], 'x'), $curvas));
+        $minX = min($xs);
+        $maxX = max($xs);
+        $ticksX = [];
+        for ($h = 0; $h <= ceil(($maxX - 0.5) / 3) * 3; $h += 3) {
+            $ticksX[] = $h;
+        }
+        $maxEje = max($maxX, end($ticksX));
+
+        $ys = array_merge(...array_map(fn ($c) => array_column($c['puntos'], 'y'), $curvas));
+        $maxY = max($ys);
+        $paso = $this->pasoRedondo($maxY > 0 ? $maxY : 1, 4);
+        $yFin = ceil($maxY / $paso) * $paso;
+        if ($yFin - $maxY < $paso * 0.3) {
+            $yFin += $paso;
+        }
+
+        $mapX = fn (float $x): float => $padLeft + $holgura + (($x - $minX) / ($maxEje - $minX)) * ($plotW - $holgura * 2);
+        $mapY = fn (float $y): float => $padTop + (1 - $y / $yFin) * $plotH;
+
+        $svg = [];
+        $svg[] = '<svg xmlns="http://www.w3.org/2000/svg" width="'.$width.'" height="'.$height.'" viewBox="0 0 '.$width.' '.$height.'">';
+        $svg[] = '<rect x="0" y="0" width="'.$width.'" height="'.$height.'" fill="#ffffff"/>';
+        $svg[] = '<text x="8" y="14" '.$fuente.' font-size="10" fill="#475569">'.htmlspecialchars($unidad, ENT_XML1).'</text>';
+
+        for ($v = 0.0; $v <= $yFin + $paso / 2; $v += $paso) {
+            $y = round($mapY($v), 1);
+            $etiqueta = rtrim(rtrim(number_format($v, 1, '.', ''), '0'), '.');
+            $svg[] = '<line x1="'.$padLeft.'" y1="'.$y.'" x2="'.($width - $padRight).'" y2="'.$y.'" stroke="#e2e8f0" stroke-width="1"/>';
+            $svg[] = '<text x="'.($padLeft - 8).'" y="'.($y + 4).'" text-anchor="end" '.$fuente.' font-size="10" fill="#64748b">'.$etiqueta.'</text>';
+        }
+
+        $svg[] = '<line x1="'.$padLeft.'" y1="'.$padTop.'" x2="'.$padLeft.'" y2="'.($height - $padBottom).'" stroke="#94a3b8" stroke-width="1.2"/>';
+        $svg[] = '<line x1="'.$padLeft.'" y1="'.($height - $padBottom).'" x2="'.($width - $padRight).'" y2="'.($height - $padBottom).'" stroke="#94a3b8" stroke-width="1.2"/>';
+
+        foreach ($ticksX as $h) {
+            $svg[] = '<text x="'.round($mapX((float) $h), 1).'" y="'.($height - 10).'" text-anchor="middle" '.$fuente.' font-size="10" fill="#475569">'.$h.' h</text>';
+        }
+
+        // Marca de la insulina (x = 0)
+        $x0 = round($mapX(0.0), 1);
+        $svg[] = '<line x1="'.$x0.'" y1="'.$padTop.'" x2="'.$x0.'" y2="'.($height - $padBottom).'" stroke="#0f766e" stroke-width="1.2" stroke-dasharray="4,3"/>';
+        $svg[] = '<text x="'.($x0 + 4).'" y="'.($height - $padBottom - 6).'" '.$fuente.' font-size="9" fill="#0f766e">Insulina</text>';
+
+        foreach ($curvas as $curva) {
+            $coords = array_map(fn ($p) => [round($mapX($p['x']), 1), round($mapY($p['y']), 1)], $curva['puntos']);
+            if (count($coords) > 1) {
+                $poly = implode(' ', array_map(fn ($c) => $c[0].','.$c[1], $coords));
+                $svg[] = '<polyline fill="none" stroke="'.$curva['color'].'" stroke-width="2.2" points="'.$poly.'"/>';
+            }
+            foreach ($coords as $c) {
+                $svg[] = '<circle cx="'.$c[0].'" cy="'.$c[1].'" r="4.5" fill="'.$curva['color'].'" stroke="#ffffff" stroke-width="1.5"/>';
+            }
+        }
+
+        $svg[] = '</svg>';
+
+        return base64_encode(implode('', $svg));
+    }
+
+    private function pasoRedondo(float $rango, int $divisiones): float
+    {
+        $bruto = $rango / $divisiones;
+        $magnitud = 10 ** floor(log10($bruto));
+        $normalizado = $bruto / $magnitud;
+        foreach ([1, 2, 2.5, 5, 10] as $factor) {
+            if ($normalizado <= $factor) {
+                return $factor * $magnitud;
+            }
+        }
+
+        return 10 * $magnitud;
+    }
+
     /**
      * @param  Collection<int, RegistroPeso>  $registros
      */

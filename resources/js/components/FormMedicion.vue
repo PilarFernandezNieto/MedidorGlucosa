@@ -30,7 +30,8 @@ const errorLocal = ref('');
 
 function abrirFormulario() {
     valor.value = props.medicion ? String(props.medicion.valor) : '';
-    fechaHora.value = aInputFechaHora(props.medicion?.fecha_hora_medicion ?? null);
+    // Al registrar, se propone la hora prevista (día correcto aunque cruce la medianoche); si no hay, la actual.
+    fechaHora.value = aInputFechaHora(props.medicion?.fecha_hora_medicion ?? props.prevista ?? null);
     errorLocal.value = '';
     editando.value = true;
 }

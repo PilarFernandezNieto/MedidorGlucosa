@@ -18,6 +18,8 @@ class InformePdfRequest extends FormRequest
             'desde' => ['required_without:sesion_id', 'nullable', 'date'],
             'hasta' => ['required_without:sesion_id', 'nullable', 'date', 'after_or_equal:desde'],
             'incluir_peso' => ['nullable', 'boolean'],
+            // controles: una gráfica por control; comparativa: curvas de varios controles superpuestas.
+            'formato' => ['nullable', 'in:controles,comparativa'],
             'tz' => ['nullable', 'timezone:all'],
         ];
     }

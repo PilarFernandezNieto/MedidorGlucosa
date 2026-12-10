@@ -114,7 +114,7 @@
         </table>
     </div>
 
-    @forelse ($sesiones as $sesion)
+    @forelse ($formato === 'controles' ? $sesiones : [] as $sesion)
         <div class="card">
             <div class="card-title">Control del {{ $sesion->fecha_sesion->format('d/m/Y') }}</div>
             <table class="meta">
@@ -169,10 +169,52 @@
             @endif
         </div>
     @empty
-        <div class="card">
-            No hay sesiones de glucosa registradas en el periodo seleccionado.
-        </div>
+        @if ($formato === 'controles' || $sesiones->isEmpty())
+            <div class="card">
+                No hay sesiones de glucosa registradas en el periodo seleccionado.
+            </div>
+        @endif
     @endforelse
+
+    @if ($formato === 'comparativa' && $sesiones->isNotEmpty() && empty($comparativas))
+        <div class="card">
+            No hay al menos dos controles comparables en el periodo (se necesitan hora de insulina y mediciones, con la misma unidad).
+        </div>
+    @endif
+
+    @foreach ($comparativas as $comparativa)
+        <div class="card">
+            <div class="card-title">Comparativa de curvas ({{ $comparativa['unidad'] }})</div>
+            <div class="chart-box">
+                <img src="data:image/svg+xml;base64,{{ $comparativa['grafica'] }}" alt="Comparativa de curvas de glucosa">
+            </div>
+            <div class="notes">Eje horizontal: horas reales desde la administración de la insulina de cada control.</div>
+            <table class="data">
+                <thead>
+                    <tr>
+                        <th>Control</th>
+                        <th>1.ª</th>
+                        <th>2.ª</th>
+                        <th>3.ª</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($comparativa['series'] as $serie)
+                        @php $porOrden = $serie['sesion']->mediciones->keyBy('orden'); @endphp
+                        <tr>
+                            <td>
+                                <span style="display:inline-block;width:9px;height:9px;background-color:{{ $serie['color'] }};"></span>
+                                {{ $serie['nombre'] }}
+                            </td>
+                            @foreach ([1, 2, 3] as $orden)
+                                <td>{{ $porOrden->has($orden) ? $porOrden->get($orden)->valor : '—' }}</td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endforeach
 
     @if ($registrosPeso->isNotEmpty())
         <div class="card">
